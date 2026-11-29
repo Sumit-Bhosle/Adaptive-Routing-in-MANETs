@@ -1103,3 +1103,105 @@ the effects of monitoring traffic from the custom forwarding method.
 
 Total network overhead and a recent published comparison technique remain
 pending. The final walkthrough and conclusions remain provisional.
+
+## Checkpoint: plain AODV, monitored AODV, and STA-RS
+
+### Purpose and configuration
+
+Separate the effects of custom monitoring from the complete STA-RS
+forwarding prototype.
+
+- Plain AODV: custom monitoring, selector, and failure reports disabled.
+- Monitored AODV: custom monitoring and failure reports enabled;
+  custom selector and configured onward routes disabled.
+- STA-RS: monitoring, adaptive selection, configured onward routes,
+  onward verification, and failure feedback enabled.
+
+The experiment uses ns-3.46, four nodes, seed 12345, runs 1 through 10,
+30 s duration, and 30 application packets of 128 UDP payload bytes per run.
+Application sends begin at 0.5 s with a 1 s interval.
+Movement begins at 10 s at 5 m/s. Toward-source motion lasts 6 s;
+away motion continues to the end of the simulation. Relay 2 offset is 25 m.
+
+Preserved results: `results/relay-monitoring-control/repeated-9arhKr`.
+Runner: `scripts/run-monitoring-control-evaluation.sh`.
+Simulation: `simulations/relay-monitoring-control.cc`.
+Extractor: `scripts/extract-monitoring-control-metrics.py`.
+
+### Verification and measurements
+
+All 90 log summaries were checked against unique application reception
+records, including sequence numbers and delay consistency with send times.
+The extractor also checked that plain AODV generated no custom monitoring
+attempts or socket-accepted monitoring messages.
+
+| Scenario | Method | Delivery (%) | Goodput (kbit/s) | Delay from 10 s (ms) | Delay runs | Monitoring (kB/run) |
+|---|---|---:|---:|---:|---:|---:|
+| Stationary | Plain AODV | 80.00 | 0.8192 | 0.6883 | 8/10 | 0.00 |
+| Stationary | AODV + monitoring | 100.00 | 1.0240 | 0.6883 | 10/10 | 30.71 |
+| Stationary | STA-RS | 100.00 | 1.0240 | 0.6882 | 10/10 | 30.72 |
+| Moving away | Plain AODV | 78.67 | 0.8055 | 1.0489 | 8/10 | 0.00 |
+| Moving away | AODV + monitoring | 97.67 | 1.0001 | 1.0221 | 10/10 | 27.06 |
+| Moving away | STA-RS | 100.00 | 1.0240 | 0.7303 | 10/10 | 28.23 |
+| Toward source | Plain AODV | 78.67 | 0.8055 | 7.6726 | 8/10 | 0.00 |
+| Toward source | AODV + monitoring | 100.00 | 1.0240 | 0.8981 | 10/10 | 26.42 |
+| Toward source | STA-RS | 100.00 | 1.0240 | 0.7301 | 10/10 | 27.81 |
+
+Whole-run goodput is received UDP payload bits divided by 30 s, reported
+in decimal kbit/s. Time-series goodput uses one-second reception bins.
+The nominal offered application payload rate is 1.024 kbit/s; this is not
+a measurement of network capacity.
+
+Delay includes received packets only. The post-10 s grouping uses SEND
+time. In stationary runs, 10 s is a matched analysis boundary.
+Plain-AODV delay aggregates use 8/10 runs; other methods use 10/10.
+Zero-delivery runs remain in delivery and goodput calculations.
+
+Monitoring payload counts socket-accepted custom messages of 64 bytes.
+It is not total network overhead or proof of successful transmission.
+AODV, ARP, headers, ACKs, and retries are excluded.
+
+### Findings and limits
+
+STA-RS delivered all 900 application packets across its 30 runs.
+Against monitored AODV in the moving-away scenario, delivery increased
+by 2.33 percentage points, and mean received-packet delay after 10 s
+was approximately 28.5% lower. Custom monitoring payload was about 4.3%
+higher.
+
+Toward source, STA-RS matched monitored AODV at 100% delivery.
+Its mean received-packet delay after 10 s was approximately 18.7% lower,
+with about 5.3% more custom monitoring payload.
+
+These are descriptive comparisons; statistical significance has not
+been established. Monitoring itself changes network behaviour.
+Plain-AODV runs 8 and 9 received no application packets in every scenario,
+including stationary. The pattern resembles earlier startup failures,
+but the cause has not yet been verified in these new runs.
+
+Configured onward routes are a structural difference from AODV.
+The results do not isolate an advantage of adaptive weights over fixed
+weights, establish scalability, or demonstrate low total overhead.
+
+### Figure interpretation
+
+`plots/sta-rs-monitoring-control.gp` generates the summary and goodput
+figures. Summary whiskers are observed run minimum and maximum, not
+confidence intervals.
+
+`plots/sta-rs-delay-curves.gp` plots mean received-packet delay by packet
+send time. Contributing-run counts are retained in `delay-time-*.dat`.
+Missing packets have no delay value. The vertical axis is logarithmic
+and its range differs between panels. Lines connect sampled means;
+matching curves overlap. STA-RS has small delay spikes of its own.
+
+The delay curves replace the crowded delay-detail figure for presentation.
+Use delivery plots alongside delay plots to avoid interpreting packet
+loss as low delay.
+
+### Remaining submission work
+
+Verify and document the three foundation papers and the exact ideas
+adopted or modified; verify the plain-AODV startup failures; consolidate
+methodology, results, limitations, and reproducibility into the final
+walkthrough after those checks.

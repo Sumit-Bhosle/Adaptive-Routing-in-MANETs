@@ -1,0 +1,295 @@
+MONITORING_CONFIG enabled=0 custom_monitoring_payload_bytes=64
+MOTION_CONFIG toward_source=0 movement_enabled=1 movement_start_s=10 movement_duration_within_simulation_s=20 speed_mps=5
+EVALUATION_CONFIG seed=12345 run=9 duration_s=30 application_interval_s=1 application_max_packets=30
+UNICAST_VALIDATION_CONFIG interval_s=0.5 count_per_relay=60 udp_payload_bytes=64 ttl=1 relay1_start_s=0.30 relay2_start_s=0.425 onward_evidence=unicast-delivery return_feedback=broadcast
+PROBE_CONFIG interval_s=0.5 count_per_relay=60 udp_payload_bytes=64 ttl=1 scoring_input=identified-probes
+FORWARDING_CONFIG rule=adaptive selector_enabled=0 configured_onward_routes=0
+CONFIG activeRelay=0 moveRelay=1 speed_mps=5 relay2_offset_m=25 movement_start_s=10 duration_s=30 seed=12345
+POSITION node=0 x_m=0 y_m=0
+POSITION node=1 x_m=35 y_m=10
+POSITION node=2 x_m=35 y_m=-25
+POSITION node=3 x_m=70 y_m=0
+FEEDBACK_CONFIG require_onward=1 max_evidence_age_s=2 payload_bytes=64 ttl=1
+FAILURE_CONFIG enabled=0 payload_bytes=64 minimum_report_interval_s=0.5 ttl=1 recovery=newer-successful-validation
+LINK_SIGNAL t_s=0.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=0
+LINK_SIGNAL t_s=0.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=0
+LINK_SIGNAL t_s=0.100170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=0
+LINK_SIGNAL t_s=0.100170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=0
+LINK_SIGNAL t_s=0.504324 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=1
+LINK_SIGNAL t_s=0.504324 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=1
+LINK_SIGNAL t_s=0.504763 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=2
+UDP_FORWARD t_s=0.504763 node=0 seq=0 interface=1 ttl=64
+LINK_SIGNAL t_s=0.504763 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=2
+LINK_SIGNAL t_s=0.508056 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=4
+LINK_SIGNAL t_s=0.508056 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=4
+UDP_FORWARD t_s=0.508825 node=1 seq=0 interface=1 ttl=63
+LINK_SIGNAL t_s=0.510324 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=2
+LINK_SIGNAL t_s=0.510324 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=2
+LINK_SIGNAL t_s=0.510791 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=3
+LINK_SIGNAL t_s=0.510791 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=3
+LINK_SIGNAL t_s=0.517083 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=4
+LINK_SIGNAL t_s=0.517083 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=4
+ONWARD_STATE t_s=1.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=1.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=1.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=1.027170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=5
+LINK_SIGNAL t_s=1.027170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=5
+LINK_SIGNAL t_s=1.096170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=5
+LINK_SIGNAL t_s=1.096170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=5
+UDP_FORWARD t_s=1.500314 node=1 seq=1 interface=1 ttl=63
+ONWARD_STATE t_s=2.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=2.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=2.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=2.024170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=7
+LINK_SIGNAL t_s=2.024170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=7
+LINK_SIGNAL t_s=2.097170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=7
+LINK_SIGNAL t_s=2.097170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=7
+UDP_FORWARD t_s=2.500314 node=1 seq=2 interface=1 ttl=63
+ONWARD_STATE t_s=3.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=3.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=3.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=3.030170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=9
+LINK_SIGNAL t_s=3.030170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=9
+LINK_SIGNAL t_s=3.100170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=9
+LINK_SIGNAL t_s=3.100170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=9
+UDP_FORWARD t_s=3.500314 node=1 seq=3 interface=1 ttl=63
+ONWARD_STATE t_s=4.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=4.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=4.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=4.031170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=11
+LINK_SIGNAL t_s=4.031170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=11
+LINK_SIGNAL t_s=4.097170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=11
+LINK_SIGNAL t_s=4.097170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=11
+UDP_FORWARD t_s=4.500314 node=1 seq=4 interface=1 ttl=63
+ONWARD_STATE t_s=5.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=5.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=5.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=5.026170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=12
+LINK_SIGNAL t_s=5.026170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=12
+LINK_SIGNAL t_s=5.094170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=12
+LINK_SIGNAL t_s=5.094170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=12
+UDP_FORWARD t_s=5.500314 node=1 seq=5 interface=1 ttl=63
+ONWARD_STATE t_s=6.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=6.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=6.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=6.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=13
+LINK_SIGNAL t_s=6.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=13
+LINK_SIGNAL t_s=6.101170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=13
+LINK_SIGNAL t_s=6.101170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=13
+UDP_FORWARD t_s=6.500314 node=1 seq=6 interface=1 ttl=63
+ONWARD_STATE t_s=7.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=7.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=7.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=7.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=14
+LINK_SIGNAL t_s=7.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=14
+LINK_SIGNAL t_s=7.100170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=14
+LINK_SIGNAL t_s=7.100170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=14
+UDP_FORWARD t_s=7.500314 node=1 seq=7 interface=1 ttl=63
+RELAY_POSITION t_s=8.000000 relay=1 x_m=35.000000 y_m=10.000000 source_distance_m=36.400549 destination_distance_m=36.400549
+RELAY_POSITION t_s=8.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=8.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=8.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=8.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=8.021170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=15
+LINK_SIGNAL t_s=8.021170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=15
+LINK_SIGNAL t_s=8.101170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=15
+LINK_SIGNAL t_s=8.101170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=15
+UDP_FORWARD t_s=8.500314 node=1 seq=8 interface=1 ttl=63
+RELAY_POSITION t_s=9.000000 relay=1 x_m=35.000000 y_m=10.000000 source_distance_m=36.400549 destination_distance_m=36.400549
+RELAY_POSITION t_s=9.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=9.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=9.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=9.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=9.023170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=16
+LINK_SIGNAL t_s=9.023170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=16
+LINK_SIGNAL t_s=9.098170 relay=1 observer=0 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=16
+LINK_SIGNAL t_s=9.098170 relay=1 observer=3 signal_dbm=-77.490338 noise_dbm=-93.965985 snr_db=16.475647 mac_seq=16
+UDP_FORWARD t_s=9.500314 node=1 seq=9 interface=1 ttl=63
+RELAY_POSITION t_s=10.000000 relay=1 x_m=35.000000 y_m=10.000000 source_distance_m=36.400549 destination_distance_m=36.400549
+RELAY_POSITION t_s=10.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=10.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=10.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=10.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=10.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=17
+LINK_SIGNAL t_s=10.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=17
+LINK_SIGNAL t_s=10.101170 relay=1 observer=0 signal_dbm=-77.541069 noise_dbm=-93.965985 snr_db=16.424917 mac_seq=17
+LINK_SIGNAL t_s=10.101170 relay=1 observer=3 signal_dbm=-77.541069 noise_dbm=-93.965985 snr_db=16.424917 mac_seq=17
+UDP_FORWARD t_s=10.500314 node=1 seq=10 interface=1 ttl=63
+RELAY_POSITION t_s=11.000000 relay=1 x_m=35.000000 y_m=15.000000 source_distance_m=38.078866 destination_distance_m=38.078866
+RELAY_POSITION t_s=11.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=11.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=11.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=11.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=11.023170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=18
+LINK_SIGNAL t_s=11.023170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=18
+LINK_SIGNAL t_s=11.095170 relay=1 observer=0 signal_dbm=-78.142356 noise_dbm=-93.965985 snr_db=15.823630 mac_seq=18
+LINK_SIGNAL t_s=11.095170 relay=1 observer=3 signal_dbm=-78.142356 noise_dbm=-93.965985 snr_db=15.823630 mac_seq=18
+UDP_FORWARD t_s=11.500314 node=1 seq=11 interface=1 ttl=63
+RELAY_POSITION t_s=12.000000 relay=1 x_m=35.000000 y_m=20.000000 source_distance_m=40.311289 destination_distance_m=40.311289
+RELAY_POSITION t_s=12.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=12.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=12.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=12.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=12.029170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=19
+LINK_SIGNAL t_s=12.029170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=19
+LINK_SIGNAL t_s=12.097170 relay=1 observer=0 signal_dbm=-78.898171 noise_dbm=-93.965985 snr_db=15.067814 mac_seq=19
+LINK_SIGNAL t_s=12.097170 relay=1 observer=3 signal_dbm=-78.898171 noise_dbm=-93.965985 snr_db=15.067814 mac_seq=19
+UDP_FORWARD t_s=12.500314 node=1 seq=12 interface=1 ttl=63
+RELAY_POSITION t_s=13.000000 relay=1 x_m=35.000000 y_m=25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+RELAY_POSITION t_s=13.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=13.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=13.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=13.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=13.031170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=20
+LINK_SIGNAL t_s=13.031170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=20
+LINK_SIGNAL t_s=13.098170 relay=1 observer=0 signal_dbm=-79.751246 noise_dbm=-93.965985 snr_db=14.214739 mac_seq=20
+LINK_SIGNAL t_s=13.098170 relay=1 observer=3 signal_dbm=-79.751246 noise_dbm=-93.965985 snr_db=14.214739 mac_seq=20
+UDP_FORWARD t_s=13.500314 node=1 seq=13 interface=1 ttl=63
+RELAY_POSITION t_s=14.000000 relay=1 x_m=35.000000 y_m=30.000000 source_distance_m=46.097722 destination_distance_m=46.097722
+RELAY_POSITION t_s=14.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=14.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=14.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=14.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=14.027170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=21
+LINK_SIGNAL t_s=14.027170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=21
+LINK_SIGNAL t_s=14.097170 relay=1 observer=0 signal_dbm=-80.656831 noise_dbm=-93.965985 snr_db=13.309155 mac_seq=21
+LINK_SIGNAL t_s=14.097170 relay=1 observer=3 signal_dbm=-80.656831 noise_dbm=-93.965985 snr_db=13.309155 mac_seq=21
+UDP_FORWARD t_s=14.500314 node=1 seq=14 interface=1 ttl=63
+RELAY_POSITION t_s=15.000000 relay=1 x_m=35.000000 y_m=35.000000 source_distance_m=49.497475 destination_distance_m=49.497475
+RELAY_POSITION t_s=15.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=15.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=15.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=15.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=15.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=22
+LINK_SIGNAL t_s=15.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=22
+LINK_SIGNAL t_s=15.093170 relay=1 observer=0 signal_dbm=-81.581169 noise_dbm=-93.965985 snr_db=12.384816 mac_seq=22
+LINK_SIGNAL t_s=15.093170 relay=1 observer=3 signal_dbm=-81.581169 noise_dbm=-93.965985 snr_db=12.384816 mac_seq=22
+UDP_FORWARD t_s=15.500314 node=1 seq=15 interface=1 ttl=63
+RELAY_POSITION t_s=16.000000 relay=1 x_m=35.000000 y_m=40.000000 source_distance_m=53.150729 destination_distance_m=53.150729
+RELAY_POSITION t_s=16.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=16.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=16.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=16.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=16.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=23
+LINK_SIGNAL t_s=16.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=23
+RELAY_POSITION t_s=17.000000 relay=1 x_m=35.000000 y_m=45.000000 source_distance_m=57.008771 destination_distance_m=57.008771
+RELAY_POSITION t_s=17.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=17.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=17.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=17.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=17.023170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=24
+LINK_SIGNAL t_s=17.023170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=24
+LINK_SIGNAL t_s=17.502348 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=25
+UDP_FORWARD t_s=17.502348 node=0 seq=17 interface=1 ttl=64
+LINK_SIGNAL t_s=17.502348 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=25
+UDP_FORWARD t_s=17.511002 node=2 seq=17 interface=1 ttl=63
+RELAY_POSITION t_s=18.000000 relay=1 x_m=35.000000 y_m=50.000000 source_distance_m=61.032778 destination_distance_m=61.032778
+RELAY_POSITION t_s=18.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=18.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=18.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=18.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=18.026170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=26
+LINK_SIGNAL t_s=18.026170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=26
+UDP_FORWARD t_s=18.500314 node=2 seq=18 interface=1 ttl=63
+RELAY_POSITION t_s=19.000000 relay=1 x_m=35.000000 y_m=55.000000 source_distance_m=65.192024 destination_distance_m=65.192024
+RELAY_POSITION t_s=19.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=19.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=19.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=19.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=19.029170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=27
+LINK_SIGNAL t_s=19.029170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=27
+UDP_FORWARD t_s=19.500314 node=2 seq=19 interface=1 ttl=63
+RELAY_POSITION t_s=20.000000 relay=1 x_m=35.000000 y_m=60.000000 source_distance_m=69.462220 destination_distance_m=69.462220
+RELAY_POSITION t_s=20.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=20.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=20.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=20.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=20.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=28
+LINK_SIGNAL t_s=20.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=28
+UDP_FORWARD t_s=20.500314 node=2 seq=20 interface=1 ttl=63
+RELAY_POSITION t_s=21.000000 relay=1 x_m=35.000000 y_m=65.000000 source_distance_m=73.824115 destination_distance_m=73.824115
+RELAY_POSITION t_s=21.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=21.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=21.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=21.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=21.024170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=29
+LINK_SIGNAL t_s=21.024170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=29
+UDP_FORWARD t_s=21.500314 node=2 seq=21 interface=1 ttl=63
+RELAY_POSITION t_s=22.000000 relay=1 x_m=35.000000 y_m=70.000000 source_distance_m=78.262379 destination_distance_m=78.262379
+RELAY_POSITION t_s=22.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=22.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=22.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=22.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=22.024170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=30
+LINK_SIGNAL t_s=22.024170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=30
+UDP_FORWARD t_s=22.500314 node=2 seq=22 interface=1 ttl=63
+RELAY_POSITION t_s=23.000000 relay=1 x_m=35.000000 y_m=75.000000 source_distance_m=82.764727 destination_distance_m=82.764727
+RELAY_POSITION t_s=23.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=23.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=23.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=23.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=23.025170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=31
+LINK_SIGNAL t_s=23.025170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=31
+UDP_FORWARD t_s=23.500314 node=2 seq=23 interface=1 ttl=63
+RELAY_POSITION t_s=24.000000 relay=1 x_m=35.000000 y_m=80.000000 source_distance_m=87.321246 destination_distance_m=87.321246
+RELAY_POSITION t_s=24.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=24.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=24.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=24.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=24.029170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=32
+LINK_SIGNAL t_s=24.029170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=32
+UDP_FORWARD t_s=24.500314 node=2 seq=24 interface=1 ttl=63
+RELAY_POSITION t_s=25.000000 relay=1 x_m=35.000000 y_m=85.000000 source_distance_m=91.923882 destination_distance_m=91.923882
+RELAY_POSITION t_s=25.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=25.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=25.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=25.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=25.028170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=33
+LINK_SIGNAL t_s=25.028170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=33
+UDP_FORWARD t_s=25.500314 node=2 seq=25 interface=1 ttl=63
+RELAY_POSITION t_s=26.000000 relay=1 x_m=35.000000 y_m=90.000000 source_distance_m=96.566040 destination_distance_m=96.566040
+RELAY_POSITION t_s=26.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=26.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=26.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=26.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=26.030170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=34
+LINK_SIGNAL t_s=26.030170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=34
+UDP_FORWARD t_s=26.500314 node=2 seq=26 interface=1 ttl=63
+RELAY_POSITION t_s=27.000000 relay=1 x_m=35.000000 y_m=95.000000 source_distance_m=101.242284 destination_distance_m=101.242284
+RELAY_POSITION t_s=27.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=27.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=27.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=27.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=27.031170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=35
+LINK_SIGNAL t_s=27.031170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=35
+UDP_FORWARD t_s=27.500314 node=2 seq=27 interface=1 ttl=63
+RELAY_POSITION t_s=28.000000 relay=1 x_m=35.000000 y_m=100.000000 source_distance_m=105.948101 destination_distance_m=105.948101
+RELAY_POSITION t_s=28.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=28.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=28.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=28.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=28.023170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=36
+LINK_SIGNAL t_s=28.023170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=36
+UDP_FORWARD t_s=28.500314 node=2 seq=28 interface=1 ttl=63
+RELAY_POSITION t_s=29.000000 relay=1 x_m=35.000000 y_m=105.000000 source_distance_m=110.679718 destination_distance_m=110.679718
+RELAY_POSITION t_s=29.000000 relay=2 x_m=35.000000 y_m=-25.000000 source_distance_m=43.011626 destination_distance_m=43.011626
+ONWARD_STATE t_s=29.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=29.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=29.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+LINK_SIGNAL t_s=29.021170 relay=2 observer=0 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=37
+LINK_SIGNAL t_s=29.021170 relay=2 observer=3 signal_dbm=-79.664676 noise_dbm=-93.965985 snr_db=14.301309 mac_seq=37
+UDP_FORWARD t_s=29.500314 node=2 seq=29 interface=1 ttl=63
+ONWARD_STATE t_s=30.000000 relay=1 evidence_age_s=-1.000000 fresh=0
+ONWARD_STATE t_s=30.000000 relay=2 evidence_age_s=-1.000000 fresh=0
+LIVE_CHOICE t_s=30.000000 strongest=0 fixed=0 adaptive=0 stability_weight=0.200000 forwarding=AODV
+SUMMARY rule=adaptive selector_enabled=0 moveRelay=1 sent=30 received=0 pdr_percent=0.000000
+PROBE_SUMMARY relay=1 attempted=0 socket_accepted=0 received_at_source=0
+PROBE_SUMMARY relay=2 attempted=0 socket_accepted=0 received_at_source=0
+ONWARD_SUMMARY relay=1 received_at_destination=0 last_rx_s=-1.000000
+ONWARD_SUMMARY relay=2 received_at_destination=0 last_rx_s=-1.000000
+FEEDBACK_SUMMARY relay=1 destination_attempted=0 destination_socket_accepted=0 relay_report_attempted=0 relay_report_socket_accepted=0 source_reports_received=0
+FEEDBACK_SUMMARY relay=2 destination_attempted=0 destination_socket_accepted=0 relay_report_attempted=0 relay_report_socket_accepted=0 source_reports_received=0
+UNICAST_TEST_SUMMARY relay=1 attempted=0 socket_accepted=0 received_at_destination=0 reports_received_at_source=0
+UNICAST_TEST_SUMMARY relay=2 attempted=0 socket_accepted=0 received_at_destination=0 reports_received_at_source=0
+FAILURE_SUMMARY relay=1 final_data_failures=0 report_attempted=0 socket_accepted=0 received_at_source=0
+FAILURE_SUMMARY relay=2 final_data_failures=0 report_attempted=0 socket_accepted=0 received_at_source=0

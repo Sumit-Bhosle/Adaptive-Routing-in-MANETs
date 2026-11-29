@@ -628,3 +628,49 @@ STA-RS improves the measured mean delay in these movement scenarios at
 additional monitoring cost. Strongest-signal and fixed-weight selectors
 show essentially the same performance. Ordinary AODV without custom
 monitoring remains a pending comparison.
+
+## Checkpoint: plain AODV, monitored AODV, and STA-RS
+
+A controlled four-node evaluation compares three configurations across
+stationary, moving-away, and toward-source scenarios. Each configuration
+uses 10 runs per scenario: 90 simulations in total.
+
+| Scenario | Method | Delivery (%) | Goodput (kbit/s) | Delay from 10 s (ms) | Delay runs | Monitoring (kB/run) |
+|---|---|---:|---:|---:|---:|---:|
+| Stationary | Plain AODV | 80.00 | 0.8192 | 0.6883 | 8/10 | 0.00 |
+| Stationary | AODV + monitoring | 100.00 | 1.0240 | 0.6883 | 10/10 | 30.71 |
+| Stationary | STA-RS | 100.00 | 1.0240 | 0.6882 | 10/10 | 30.72 |
+| Moving away | Plain AODV | 78.67 | 0.8055 | 1.0489 | 8/10 | 0.00 |
+| Moving away | AODV + monitoring | 97.67 | 1.0001 | 1.0221 | 10/10 | 27.06 |
+| Moving away | STA-RS | 100.00 | 1.0240 | 0.7303 | 10/10 | 28.23 |
+| Toward source | Plain AODV | 78.67 | 0.8055 | 7.6726 | 8/10 | 0.00 |
+| Toward source | AODV + monitoring | 100.00 | 1.0240 | 0.8981 | 10/10 | 26.42 |
+| Toward source | STA-RS | 100.00 | 1.0240 | 0.7301 | 10/10 | 27.81 |
+
+Delay is the mean of per-run mean delays for received application packets
+sent from 10 s onward. Zero-reception runs have undefined delay, but remain
+included in delivery and goodput. Goodput uses a 30 s denominator and
+128-byte UDP payloads, including SeqTsHeader.
+
+Monitoring is custom UDP payload accepted by sockets; 1 kB = 1000 bytes.
+It excludes AODV messages, ARP, protocol headers, ACKs, and retries.
+Zero custom monitoring payload does not mean zero network overhead.
+
+STA-RS delivered 900/900 application packets across its 30 runs.
+In the moving-away scenario, it delivered 300/300 compared with 293/300
+for monitored AODV. In the toward-source scenario, both delivered 300/300.
+
+Plain AODV received zero application packets in runs 8 and 9 of each
+scenario. These runs are retained. Their cause requires verification in
+this batch; the full performance difference cannot be attributed solely
+to adaptive scoring.
+
+![Delivery, goodput, delay and monitoring comparison](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-monitoring-control.png)
+
+![Application goodput versus simulation time](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-monitoring-control-goodput.png)
+
+![End-to-end delay curves](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-delay-curves.png)
+
+These results describe a configured two-relay forwarding prototype.
+They do not establish general MANET superiority or an adaptive-weight
+advantage over fixed weights. See the project log for interpretation.
