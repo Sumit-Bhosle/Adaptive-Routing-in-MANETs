@@ -1,641 +1,234 @@
 # Adaptive Routing in MANETs
 
+## STA-RS — Signal-Trend-Aware Relay Selection
+
 **COMP 5213 — Computer Networks | Lakehead University | Group 8**
 
-A simulation project investigating whether mobility-aware route selection
-can improve packet delivery as wireless devices move.
+STA-RS is a custom relay-selection prototype implemented in **ns-3.46**. It combines received signal quality, recent signal weakening, onward-link verification, and failure feedback to choose a relay and control application forwarding.
 
-**Current phase — Link Observation and Mobility Analysis**
+**Current status:** implementation and repeated evaluation are complete for the tested four-node topology. The project has progressed beyond observing links: STA-RS now changes the source's forwarding next hop, and packet traces verify the selected path. Literature discussion and the explanation of plain-AODV zero-delivery runs still need final review.
 
-The standard AODV baselines, moving-link signal plot, and two-relay
-signal comparison at the sender are complete. The next task is to
-define and validate candidate scores. The adaptive routing mechanism
-is currently in design.
+In the latest comparison, STA-RS delivered **900/900 application packets across 30 runs**. In the moving-away scenario, it delivered **300/300**, compared with **293/300 for AODV with monitoring**. These results describe the tested prototype, not a general guarantee for MANETs.
 
-## Understanding the Project
+This README is the project walkthrough and presentation reference. The [project log](docs/project-log.md) preserves the chronological experiments, debugging, and earlier results.
 
-A **Mobile Ad Hoc Network (MANET)** is a wireless network in which devices
-can move and forward packets for one another without a fixed access point.
+## Contents
+
+- [1. Overview and research question](#1-overview-and-research-question)
+- [2. Research foundation](#2-research-foundation)
+- [3. Development walkthrough](#3-development-walkthrough)
+- [4. How STA-RS works](#4-how-sta-rs-works)
+- [5. Experimental setup and comparisons](#5-experimental-setup-and-comparisons)
+- [6. Measurement definitions and units](#6-measurement-definitions-and-units)
+- [7. Results](#7-results)
+- [8. Conclusions and limitations](#8-conclusions-and-limitations)
+- [9. Reproduce the evaluation](#9-reproduce-the-evaluation)
+- [10. Repository guide](#10-repository-guide)
+- [11. Submission status](#11-submission-status)
+- [12. References](#12-references)
+
+## 1. Overview and research question
+
+A **Mobile Ad Hoc Network (MANET)** consists of wireless devices that can move and forward packets for one another without a fixed access point. Movement can weaken a link or break an existing path.
 
 | Term | Meaning in this project |
 |---|---|
-| Node | A simulated wireless device |
-| Packet | A small unit of transmitted data |
-| Source | The device sending application data |
-| Destination | The device intended to receive that data |
-| Relay | A device forwarding packets toward the destination |
-| Hop | One transmission between neighboring devices |
-| Route | The sequence of hops leading to the destination |
-| ns-3 | The simulator used to model devices, radios, traffic, and movement |
-| AODV | Ad hoc On-Demand Distance Vector, the baseline routing protocol |
-| UDP | The transport protocol used to generate our application traffic |
-| dBm | The unit used for received signal power |
+| Source | Node generating application packets |
+| Destination | Node receiving the application packets |
+| Relay | Intermediate node forwarding packets |
+| Hop | One transmission between neighbouring devices |
+| AODV | Ad hoc On-Demand Distance Vector; the standard routing baseline |
+| Received signal power | Strength of a successfully received radio frame, measured in dBm |
+| Onward link | Connection from a candidate relay to the destination |
+| Ablation | Experiment disabling one component to examine its contribution |
 
-AODV discovers routes when they are needed. As devices move, an existing
-route may fail and another route may become necessary.
+**Research question:** can a relay selector use signal trends and evidence of onward connectivity to maintain delivery and reduce observed delay when nodes move, and what monitoring cost does this introduce?
 
-Our research question is whether observations of link quality and
-stability can help a device select a suitable route as conditions change.
+Three practical problems guide the design:
 
-## Project Phases
+1. A relay's signal can weaken before application delivery stops.
+2. A relay can remain close to the source while losing its onward connection.
+3. A freshness timeout can react too slowly after a transmission failure.
 
-| Phase | Purpose | Status |
+AODV provides the standard baseline. STA-RS adds a custom selection and feedback mechanism; the project evaluates its behaviour rather than merely running two existing routing protocols.
+
+## 2. Research foundation
+
+The proposal identifies three papers published in 2023–2024. They provide research context for mobility, connectivity maintenance, and stable-link selection. The table distinguishes their methods from this project's implementation.
+
+| Foundation | Published approach | Connection to STA-RS and implementation boundary |
 |---|---|---|
-| Research Foundation and Method Design | Connect the research question to the foundation papers and outline the proposed mechanism | Initial direction outlined; detailed design ongoing |
-| Simulation Environment | Build ns-3 and establish the development workflow | Complete |
-| Standard AODV Baselines | Observe delivery, route failure, and recovery in small networks | Initial demonstrations complete |
-| Link Observation and Mobility Analysis | Measure signal changes during movement and compare relay candidates | **Current phase** |
-| Adaptive Routing Implementation | Implement candidate scoring and make it control forwarding | Planned |
-| Comparative Performance Evaluation | Compare standard AODV, fixed-weight selection, and adaptive-weight selection | Planned |
-| Results and Research Communication | Produce reproducible figures, a report, and the final presentation | Planned |
+| [1] ARMR, 2024 | Link-lifetime estimation and adaptive Q-learning for mobility-aware routing in heterogeneous wireless body area networks | Motivates attention to changing links. STA-RS uses a deterministic signal-trend score; it does not implement Q-learning or the paper's link-lifetime estimator. |
+| [2] Optimized clustering, 2024 | Improved rabbit optimization for cluster-head selection and cluster maintenance under mobility | Provides context for maintaining connectivity as topology changes. STA-RS checks two candidate relays; it does not implement clustering or rabbit optimization. |
+| [3] ACEAMR, 2023 | Multipath routing combining stable-link prediction, congestion feedback, and energy-aware selection | Motivates considering stability alongside current link quality. STA-RS uses signal trends and delivery evidence; it does not implement the paper's congestion, energy, or multipath algorithms. |
+
+This mapping is a **conceptual relationship**, not a claim that STA-RS reproduces or outperforms these papers. The numerical scoring constants below are project choices, not claimed to be taken from those publications. The literature summary is supported by publisher/author records and available article text; a complete equation-level comparison remains to be checked against all three full papers.
+
+The current contribution is the implementation and controlled evaluation of a source-side selector combining signal trends, fresh onward evidence, and event-driven failure feedback. Its global novelty has not been established.
+
+## 3. Development walkthrough
+
+Earlier experiments explain why each component was added. Their results belong to their own configurations and should not be combined as one final dataset.
+
+| Step | What we did | What we learned and changed |
+|---|---|---|
+| 1. Establish AODV baselines | Tested stationary and moving relays | The three-node demonstration delivered 30/30 with a stationary relay and 10/30 after its only relay moved away. An alternate-relay demonstration recovered delivery with 29/30. |
+| 2. Observe gradual movement | Recorded received signal power and node positions | Signal weakening was observable before reception stopped, motivating trend-based scoring. |
+| 3. Define and verify scores | Implemented Python replay and live C++ scoring | Live and replay results agreed within tolerance across 120 early candidate rows and 180 probe-based rows. These checks validate those scoring versions, not every later feedback state. |
+| 4. Validate candidate paths | Tested each relay alone and a no-relay control | Either relay independently supported a two-hop path; the no-relay control delivered 0/30. |
+| 5. Connect selection to forwarding | Installed selected source routes and traced forwarded packets | Candidate preferences became actual next-hop changes. The controlled moving prototype delivered 30/30 versus AODV's 29/30 in that initial run. |
+| 6. Add regular probes | Identified periodic neighbour probes for both relays | Reduced dependence on uneven application/routing traffic for signal samples. Fixed and adaptive scoring switched at 12 s; strongest-signal selection switched at 14 s in the probe comparison. All delivered 30/30. |
+| 7. Verify the onward link | Required fresh destination evidence reported through the relay | In the toward-source ablation, delivery increased from 13/30 without the check to 28/30 with it. A strong source-side signal alone was insufficient. |
+| 8. Validate unicast delivery | Added staggered relay-to-destination unicast tests and broadcast return feedback | Onward evidence now reflects received unicast test packets. Earlier feedback and startup issues are recorded in the project log. |
+| 9. Add failure feedback | Reported final relay-to-destination MAC transmission failures to the source | The selector could reconsider a relay before waiting for evidence to expire. Repeated toward-source delivery increased from 280/300 to 300/300. |
+| 10. Evaluate controls and trade-offs | Ran the 150-run component comparison and the 90-run monitoring-control comparison | Measured delivery, goodput, received-packet delay, and custom monitoring payload. Plain and monitored AODV expose the effect of monitoring itself. |
+
+## 4. How STA-RS works
+
+### 4.1 Candidate paths and forwarding architecture
 
 ```mermaid
 flowchart TD
-    A["Research foundation and initial design"] --> B["Simulation environment"]
-    B --> C["Standard AODV baselines"]
-    C --> D["CURRENT — Link observation and mobility analysis"]
-    D --> E["Finalize adaptive scores and switching rules"]
-    E --> F["Implement and verify adaptive routing"]
-    F --> G["Compare methods under matched settings"]
-    G --> H["Results, report and presentation"]
-
-    classDef complete fill:#dbf3e4,stroke:#247148,color:#143b26
-    classDef current fill:#fff0bd,stroke:#a26b00,color:#412900
-    classDef ongoing fill:#deeaff,stroke:#4776aa,color:#162d4e
-    class B,C complete
-    class A ongoing
-    class D current
+    S["Node 0: source"] --> R1["Node 1: relay 1"]
+    S --> R2["Node 2: relay 2"]
+    R1 --> D["Node 3: destination"]
+    R2 --> D
 ```
 
-## Research Foundation and Method Design
+The diagram shows candidate paths, not a guarantee that every link remains usable.
 
-The project proposal identifies three foundation papers:
+The prototype uses configured relay-to-destination host routes. At the source, a higher-priority static host route directs application traffic through the selected relay. AODV remains available as fallback when the selector removes its source-route override.
 
-| Foundation paper | Intended contribution to the project |
-|---|---|
-| *An Adaptive Reinforcement Learning-Based Mobility-Aware Routing for Heterogeneous Wireless Body Area Networks* (2024) | Concepts related to mobility-aware decisions and link lifetime |
-| *Topology Control Using Optimized Clustering Scheme in Mobile Ad Hoc Network* (2024) | Concepts related to changing topology and connectivity |
-| *An Adaptive Congestion and Energy Aware Multipath Routing Scheme for Mobile Ad-Hoc Networks Through Stable Link Prediction* (2023) | Concepts related to link stability and route selection |
+This is a **controlled forwarding prototype**, not a complete distributed MANET routing protocol. Configured onward routes differ structurally from AODV's route discovery. The custom eligibility checks apply to selector decisions; they do not impose the same checks on an AODV fallback route.
 
-These are the titles supplied in the project proposal. Full bibliographic
-references and detailed paper summaries remain part of the literature
-documentation.
+### 4.2 Collect measurements
 
-The proposed mechanism combines current link quality with an estimate
-of stability derived from recent observations. It will adjust the
-importance of these factors according to observed mobility conditions.
+- Each relay sends a 64-byte neighbour probe every **0.5 s**. The source identifies these probes in successfully received Wi-Fi frames and records signal power.
+- Each relay also sends a 64-byte **unicast validation packet** toward the destination every **0.5 s**.
+- The destination confirms received validation packets, and the relay reports this evidence back to the source using broadcast feedback.
+- The source uses the original validation timestamp to determine evidence age.
 
-The detailed design will specify:
+Signal samples describe received frames, not continuously available measurements. Unreceived frames provide no signal-power sample. Source-side reception also does not by itself prove the reverse-direction link works; the radio model and directional assumptions matter.
 
-- What each node can measure locally.
-- How observations become quality and stability scores.
-- How weights change with observed conditions.
-- How candidate routes are discovered and checked for validity.
-- When a node changes its selected route.
-- How extra measurement and control traffic is counted.
+### 4.3 Check eligibility and calculate scores
 
-The planned contribution is a lightweight adaptive route-selection
-mechanism built around AODV. Its effect on forwarding and network
-performance remains to be implemented and evaluated.
+The score uses a **3 s observation window**, at least **three samples spanning 1 s**, and a latest-sample age of at most **2 s**. With onward verification enabled, the candidate also requires destination evidence no older than **2 s**, and no unresolved failure report.
 
-[Read the adaptive routing design](docs/adaptive-routing-design.md)
+For candidate relay `i`, `clip(x, 0, 1)` limits a value to the interval from zero to one:
 
-## Simulation Environment
+```text
+Q_i = clip((latest_signal_dbm + 85) / 35, 0, 1)
+D_i = max(0, -linear_fit_slope_db_per_second)
+S_i = 1 - clip(D_i / 5, 0, 1)
 
-The project uses Ubuntu in a virtual machine, ns-3.46, C++, Git, and
-Gnuplot.
+w_stability = 0.2 + 0.6 * clip(max(D_i among eligible candidates) / 5, 0, 1)
+w_quality   = 1 - w_stability
 
-The ns-3 launcher encountered a Python 3.14 argument-parsing error in
-the development environment. Configuration and compilation currently
-use CMake and Ninja directly.
+adaptive_score_i = w_quality * Q_i + w_stability * S_i
+fixed_score_i    = 0.5 * Q_i + 0.5 * S_i
+```
 
-| Location | Responsibility |
-|---|---|
-| `~/Projects/Adaptive-Routing-in-MANETs` | Project source, documentation, scripts, and results |
-| `~/Projects/ns-3.46` | Simulator source and build output |
-| ns-3 `scratch` directory | Symbolic links that make project simulations available to the build |
+`Q_i` and `S_i` are dimensionless. `D_i` is signal weakening in **dB/s**, estimated by a straight-line fit. The adaptive stability weight ranges from **0.2 to 0.8** and is shared by eligible candidates at a decision time.
 
-The environment was checked by building and running `hello-simulator`,
-followed by the AODV examples and project simulations.
+The strongest-signal comparison uses the latest eligible signal measurement. Exact score ties prefer the lower relay ID. The normalization bounds of **−85 to −50 dBm** and weakening scale of **5 dB/s** are provisional design settings, not validated reception thresholds. The score measures recent weakening; it does not directly measure speed or predict remaining link lifetime.
 
-## Standard AODV Baselines
+### 4.4 Respond to failures and recovery
 
-### Single Relay — Delivery and Route Failure
+Periodic candidate evaluation occurs once per second. With failure feedback enabled, a relay reports a final MAC data-transmission failure to the destination, subject to a **0.5 s minimum report interval**. The source re-evaluates candidates when it receives a relevant failure report.
 
-Three devices formed a route from the source, through a relay, to the
-destination.
-
-| Scenario | UDP sent | UDP received | Packet delivery ratio |
-|---|---:|---:|---:|
-| Relay stationary | 30 | 30 | 100% |
-| Relay moved out of reach at 10 s | 30 | 10 | 33.33% |
-
-At 8 s, both routing tables showed the same two-hop path. After the
-only relay moved away, delivery stopped in the moving run.
-
-### Alternate Relay — Route Recovery
-
-A fourth device provided another possible relay.
+A reported failure blocks that relay until newer successful validation evidence is available. Failure information reaches the source through packets; it is not supplied through direct access to another node's internal failure state. Feedback can itself be lost, and stale positive evidence can persist until its timeout.
 
 ```mermaid
 flowchart TD
-    S["Source"] --> A["Relay 1"]
-    S --> B["Relay 2"]
-    A --> D["Destination"]
-    B --> D
+    O["Probe observations and received feedback"] --> E{"Fresh samples and onward evidence; no unresolved failure?"}
+    E -->|Yes| S["Calculate eligible relay scores"]
+    E -->|No| X["Exclude candidate"]
+    S --> C{"Any eligible relay?"}
+    X --> C
+    C -->|Yes| R["Select relay and update source host route"]
+    C -->|No| A["Remove source override; allow AODV fallback"]
 ```
 
-The diagram shows the intended candidate paths.
+### 4.5 Verify actual forwarding
 
-| Scenario | UDP sent | UDP received | Packet delivery ratio |
-|---|---:|---:|---:|
-| Both relays stationary | 30 | 30 | 100% |
-| Active relay moved at 10 s | 30 | 29 | 96.67% |
+The simulations log `SIGNAL_RX`, candidate scores, `ROUTE_SELECTION`, onward evidence, failure reports, `UDP_FORWARD`, and `UDP_RX`. Relay forwarding traces identify which node forwarded an application packet. An AODV table snapshot alone does not describe the active static override used by STA-RS.
 
-In the moving run:
+## 5. Experimental setup and comparisons
 
-- At 8 s, the source used gateway `10.0.0.2`.
-- At 12 s, the source used gateway `10.0.0.3`.
-- Packet 10 was lost.
-- Packet 11 arrived at 11.507394 s.
+### Shared setup for the repeated evaluations
 
-The first observed delivery after movement occurred 1.507394 s later.
-The routing snapshots establish that the next hop changed between the
-recorded times. They do not identify the exact route-installation time.
-
-The three-node and four-node demonstrations used different radio
-models. Each moving run should be interpreted against its own
-stationary control.
-
-## Link Observation and Mobility Analysis
-
-### Completed — Gradual Movement and Signal Measurement
-
-The experiment in `simulations/relay-signal-trace.cc` uses:
-
-- `LogDistancePropagationLossModel` to model distance-dependent signal loss.
-- `ConstantVelocityMobilityModel` to move a relay gradually.
-- Position snapshots to verify movement.
-- `MonitorSnifferRx` to record successfully received Wi-Fi data frames.
-
-Relay 1 starts 5 m from node 0. At 10 s, it begins moving along the
-positive x-axis at 5 m/s.
-
-| Experiment | UDP sent | UDP received | Packet delivery ratio |
-|---|---:|---:|---:|
-| Stationary relay at 61.03 m | 30 | 0 | 0% |
-| Stationary relay at 5 m | 30 | 30 | 100% |
-| Relay moving away from 5 m | 30 | 19 | 63.33% |
-
-The stationary close-range test showed a direct one-hop route.
-At 61.03 m, the sender's route remained `IN_SEARCH` at the inspected
-snapshots.
-
-### Observed Signal Changes
-
-The signal trace records frames transmitted by node 0 and received
-at relay 1.
-
-| Observation | Recorded value |
+| Parameter | Setting |
 |---|---|
-| Received power before movement | Approximately −51.63 dBm |
-| Last UDP packet delivered | Sequence 18 |
-| Last UDP arrival time | 18.500314 s |
-| Signal reading at that arrival | Approximately −80.96 dBm |
-| Final received Wi-Fi frame time | 19.100170 s |
-| Final signal reading | Approximately −81.76 dBm |
-| Total received-signal samples | 40 |
+| Simulator and implementation | ns-3.46; C++ simulations and Python analysis |
+| Topology | Four nodes; two candidate relays; one application flow |
+| Initial positions | Source `(0,0)` m; relay 1 `(35,10)` m; relay 2 `(35,-25)` m; destination `(70,0)` m |
+| Radio | Wi-Fi 802.11a, ad hoc MAC, constant 6 Mbit/s data/control modes |
+| Propagation | Log-distance loss and constant-speed propagation delay |
+| Mobility | Constant-velocity model; relay 1 moves in movement scenarios |
+| Scenarios | Stationary; positive-y movement away; negative-x movement toward source |
+| Movement | Starts at 10 s; speed 5 m/s; toward-source movement stops after 6 s; away movement continues to simulation end |
+| Duration | 30 s |
+| Application | UDP, 30 packets, 128-byte payload including SeqTsHeader |
+| Send schedule | First packet at 0.5 s; interval 1 s |
+| Randomness | Seed 12345; run numbers 1–10 per configuration/scenario |
+| Neighbour probes | 64-byte payload; interval 0.5 s; starts 0.25 s and 0.375 s for relays 1 and 2 |
+| Unicast validation | 64-byte payload; interval 0.5 s; starts 0.30 s and 0.425 s |
+| Monitoring TTL | One hop |
+| Onward evidence age limit | 2 s |
 
-![Signal received by a gradually moving relay](results/relay-signal-trace/verified-moving-5m/relay-signal.png)
+Exact commands and the source snapshot accompany the repeated trial directories. Matching run numbers do not imply identical event sequences after methods generate different traffic or take different forwarding decisions.
 
-The graph shows a steady signal before movement and decreasing
-received power afterward. Signal weakening was observable while UDP
-packets were still arriving.
+### Evaluation A: component comparisons — 150 simulations
 
-Wi-Fi frame sequence numbers and UDP packet sequence numbers belong
-to different layers. Wi-Fi data frames may also carry routing messages.
-A final Wi-Fi reception can therefore occur after the final UDP arrival.
+Three scenarios × five configurations × ten runs:
 
-The trace contains samples from successfully received frames. An empty
-interval means no sample was recorded. These single-run observations
-will guide further experiments and threshold selection.
+1. AODV with monitoring and failure reporting.
+2. Strongest-signal selector with failure feedback.
+3. Fixed-weight selector with failure feedback.
+4. STA-RS without failure feedback.
+5. STA-RS with failure feedback.
 
-### Completed — Observe Both Relays at the Sender
+Custom selectors share the configured onward-route architecture. This comparison tests the complete mechanisms and the failure-feedback component; it does not establish a unique adaptive-weight benefit.
 
-Node 0 now records received signal power separately for two relays.
-Both relays begin 5 m from the observer and send 128-byte UDP probes
-once per second. The simulation runs for 30 s.
+### Evaluation B: monitoring controls — 90 simulations
 
-In the moving trial, relay 1 starts moving at 5 m/s at 10 s.
-Relay 2 remains stationary.
+| Configuration | Custom monitoring | Custom selection | Configured onward routes | Failure reports |
+|---|---|---|---|---|
+| Plain AODV | Disabled | Disabled | No | Disabled |
+| AODV + monitoring | Enabled | Disabled | No | Enabled |
+| STA-RS | Enabled | Adaptive | Yes | Enabled |
 
-| Scenario | Relay 1 probes received | Relay 2 probes received |
-|---|---:|---:|
-| Both stationary | 30/30 (100%) | 30/30 (100%) |
-| Relay 1 moving | 19/30 (63.33%) | 30/30 (100%) |
+The plain baseline retains standard AODV behaviour. The monitored baseline uses AODV with additional traffic so the effect of adding monitoring can be examined separately from the complete STA-RS system. Neither comparison isolates adaptive weights alone.
 
-Both signals initially measured approximately -51.63 dBm.
-Relay 1's signal weakened after movement began, with its final
-recorded frame at 19.018170 s measuring -81.65 dBm.
-Relay 2's signal remained near -51.63 dBm through its final
-recorded frame at 29.750314 s.
+## 6. Measurement definitions and units
 
-![Two relay signals measured at node 0](results/relay-probe-comparison/verified-moving/relay-probe-comparison.png)
-
-The observer can distinguish a weakening link from a steady link
-in this controlled experiment. Signal samples include successfully
-received Wi-Fi data frames carrying application or routing traffic.
-Application probe totals may include delivery through intermediate
-nodes.
-
-### Next — Define and Validate Candidate Scores
-
-The next task is to define quality, stability, and observation-freshness
-rules, then log the candidate each rule would select.
-
-Further measurement work will identify individual probes and distinguish
-direct reception from forwarded delivery before using probe losses
-in a link score.
-
-A later test will make a strong but weakening link compete with a
-weaker, steady link. This will help evaluate whether stability and
-adaptive weighting add value beyond choosing the strongest signal.
-
-Standard AODV currently controls forwarding. Candidate scoring,
-valid onward-route checks, and adaptive forwarding remain to be
-implemented and evaluated.
-
-## Adaptive Routing Implementation
-
-AODV currently handles route discovery and forwarding.
-
-The planned implementation will use the measurements to score valid
-route candidates and adjust the weighting of quality and stability.
-The design must also establish that each candidate has a valid onward
-path to the destination.
-
-Implementation verification will record:
-
-- The observations available at the decision time.
-- Candidate scores and weights.
-- The selected next hop.
-- The next hop actually used to forward packets.
-- Route changes and their effect on delivery.
-
-A fixed-weight version will provide an additional comparison for
-evaluating the effect of changing weights.
-
-## Comparative Performance Evaluation
-
-The final experiments will compare:
-
-- Standard AODV.
-- The custom mechanism with fixed weights.
-- The custom mechanism with adaptive weights.
-
-All methods will use matched topology, radio settings, traffic,
-movement traces, simulation duration, and measurement windows.
-Experiments will include repeated runs with recorded random seeds.
-
-| Evaluation metric | What it measures |
-|---|---|
-| Packet delivery ratio | Percentage of sent application packets received |
-| Packet loss | Application packets that fail to arrive within the defined measurement procedure |
-| Application throughput | Received application data per unit time |
-| End-to-end delay | Time from application transmission to reception |
-| Routing overhead | Control traffic required to establish and maintain routes |
-| Delivery interruption | Gap in reception around a route disruption |
-| Route changes | Frequency and timing of forwarding-path changes |
-| Energy consumption | Radio energy used, once an energy model is configured |
-
-Measurement definitions will specify units, observation windows,
-treatment of undelivered packets, and whether overhead is measured
-in packets, bytes, or transmissions.
-
-### Planned Experiment Variables
-
-| Variable | Planned analysis |
-|---|---|
-| Node speed | Delivery, delay, throughput, and overhead as mobility increases |
-| Node count | Performance as the network grows |
-| Offered traffic load | Performance as the amount of generated traffic increases |
-| Mobility pattern | Effects of different movement conditions |
-| Radio settings | Documented channel width, data rate, transmit power, and propagation model |
-| Simulation duration | Recorded run length, traffic interval, and observation window |
-
-Gnuplot figures will include axis labels, units, legends, and uncertainty
-where repeated runs support it. The report will identify the network
-settings behind each figure and explain both improvements and trade-offs.
-
-Energy results require an explicitly configured radio energy model.
-
-[Read the evaluation plan](docs/evaluation-plan.md)
-
-## Results and Research Communication
-
-The final report and presentation will bring together:
-
-- The research problem and foundation-paper summaries.
-- The proposed method, assumptions, and decision rules.
-- Implementation details and evidence that the rule controls forwarding.
-- Simulation settings and reproducible experiment commands.
-- Comparisons with standard AODV and the fixed-weight mechanism.
-- Gnuplot curves, metric definitions, and discussion of results.
-- Limitations and possible future improvements.
-
-## Repository Guide
-
-| Path | Contents |
-|---|---|
-| `simulations/aodv-udp-baseline.cc` | Three-node UDP baseline |
-| `simulations/aodv-four-node.cc` | Alternate-relay AODV experiment |
-| `simulations/relay-signal-trace.cc` | Gradual movement and signal observations |
-| `scripts/run-four-node.sh` | Four-node experiment runner |
-| `plots/relay-signal.gp` | Received-signal figure instructions |
-| `results/` | Trial logs, routing snapshots, measurements, and generated figures |
-| `docs/project-log.md` | Detailed development and experiment history |
-| `docs/adaptive-routing-design.md` | Proposed adaptive mechanism |
-| `docs/evaluation-plan.md` | Evaluation requirements and experiment plan |
-
-Graphs are stored alongside the measurements used to generate them.
-The verified moving-link figure and its data are in
-`results/relay-signal-trace/verified-moving-5m/`.
-
-[Read the project log](docs/project-log.md)
-
-## Checkpoint: offline relay selection
-
-The project has progressed from AODV baseline experiments to measuring
-received signal strength and evaluating candidate relays offline.
-
-In the latest experiment, relay 1 begins 5 m from the observer and moves
-at 5 m/s after 10 s. Relay 2 remains stationary at 25 m.
-
-| Selection rule | First preference for relay 2 |
-|---|---:|
-| Strongest received signal | 15 s |
-| Fixed quality/stability weights | 12 s |
-| Adaptive quality/stability weights | 12 s |
-
-The stationary control retained relay 1 after the initial observation
-period. Adaptive stability weighting increased from 20% before movement
-to 80% during rapid signal weakening.
-
-These are candidate preferences computed from recorded measurements,
-not actual route changes. This experiment does not establish an advantage
-over fixed weights or an improvement in packet delivery.
-
-![Relay selection decisions](results/relay-probe-comparison/moving-relay1-25m-pybHRK/candidate-decisions.png)
-
-Next phase: establish valid paths through both relays, integrate live
-scoring with forwarding, and evaluate delivery, throughput, delay, and
-control overhead against standard AODV.
-
-See [the project log](docs/project-log.md) for methodology and limitations.
-
-## Checkpoint: complete paths and live signal observation
-
-Both candidate relays independently support a two-hop AODV path.
-The no-relay control delivered no packets.
-
-| Experiment | Delivered |
-|---|---:|
-| Both relays stationary | 30/30 |
-| Relay 1 available alone | 30/30 |
-| Relay 2 available alone | 30/30 |
-| Neither relay nearby | 0/30 |
-| Relay 1 moving gradually | 29/30 |
-
-In the moving baseline, packet 16 was missing. The largest observed
-arrival gap was 2.008991 s; packet 17 arrived with 9.679 ms delay.
-These measurements are not an exact route-repair duration.
-
-Passive observations show relay 1 weakening at both endpoints while
-relay 2 remains stable. Adding observation callbacks retained the
-baseline delivery result of 29/30.
-
-![Relay signals and AODV packet delay](results/relay-live-observation/moving-ICAaHb/relay-live-observation.png)
-
-Current status: standard AODV still controls forwarding. The custom
-selection rule has been tested offline. Next: live scoring, then
-verified forwarding integration and matched performance comparisons.
-
-## Checkpoint: live relay scoring verified
-
-Our signal-trend-aware adaptive relay-selection method now calculates
-candidate preferences during the ns-3 simulation using observations
-at the source. Standard AODV still controls packet forwarding.
-
-Live C++ scores matched the Python replay across all 120 candidate
-rows from stationary and moving runs, within numerical tolerance.
-
-| Scenario | Candidate preferences | UDP delivery |
+| Metric | Definition | Unit and interpretation |
 |---|---|---|
-| Stationary | All rules prefer relay 1 from 2 s | 30/30 |
-| Moving relay 1 | All rules prefer relay 2 from 14 s | 29/30 |
+| Packet delivery ratio (PDR) | Received unique application packets / sent packets × 100 | **%**; includes zero-delivery runs |
+| Whole-run application goodput | Received UDP payload bytes × 8 / 30 s / 1000 | **kbit/s**; decimal units; includes SeqTsHeader |
+| Goodput versus time | Received UDP payload bits in each one-second reception bin / 1000 | **kbit/s**, plotted against simulation time **(s)** |
+| End-to-end delay | Application reception time minus application send time | **ms**; received packets only |
+| Post-10 s mean delay | Per-run mean delay for received packets sent at or after 10 s, then mean across valid runs | **ms**; contributing-run counts reported |
+| Custom monitoring payload | Socket-accepted probe, validation, confirmation, onward-report, and failure-report messages × 64 bytes | **kB/run**; 1 kB = 1000 bytes |
+| Observed delivery gap | Difference between consecutive recorded arrival times | **s**; not exact route-repair duration |
 
-In the moving run, AODV routing snapshots showed relay 1 at 14–16 s,
-no UP destination route at 17 s, and relay 2 from 18 s.
+The application offers a nominal **1.024 kbit/s** payload rate. This low-load experiment does not measure network capacity. Buffered packets can make a reception bin temporarily exceed the nominal offered rate.
 
-![Live relay preferences and AODV route snapshots](results/relay-live-scoring/trial-cnTRwL/move-1/relay-live-decisions.png)
+Lost packets have no delay measurement and are never assigned zero delay. Zero-reception runs remain in PDR and goodput but have undefined delay. Stationary runs use 10 s as a matched analysis boundary, not a movement event.
 
-These preferences do not yet change forwarding. Strongest-signal,
-fixed-weight and adaptive selection made identical choices in this
-experiment, so an adaptive performance advantage is not established.
+Monitoring payload excludes AODV, ARP, IP/UDP/MAC headers, acknowledgements, and retries. Socket acceptance does not prove transmission or delivery. **Zero custom monitoring payload does not mean zero network overhead.**
 
-Next phase: connect verified selection decisions to forwarding,
-verify packet paths, and evaluate delivery and overhead.
+All 90 evaluation-B summaries were checked against unique reception records and send-time/delay consistency. Plain-AODV logs were also checked for zero custom monitoring attempts and accepted messages. Summary whiskers show observed run minimum–maximum, **not confidence intervals**.
 
-## Checkpoint: forwarding integration and regular neighbour probes
+## 7. Results
 
-The custom selector now controls the source's next hop in a four-node
-prototype. Relay-to-destination routes are configured in advance;
-general route discovery and onward-link verification remain pending.
+### 7.1 Latest comparison: plain AODV, monitored AODV, and STA-RS
 
-In the initial moving experiment, the adaptive prototype delivered
-30/30 packets versus 29/30 for standard AODV. This is a controlled
-prototype result, not an isolated test of adaptive weighting.
+Dataset: [`results/relay-monitoring-control/repeated-9arhKr/`](results/relay-monitoring-control/repeated-9arhKr/).
 
-![Forwarding and delivery comparison](results/relay-forwarding-prototype/trial-qoaktp/comparison/relay-forwarding-comparison.png)
+Each row summarizes ten runs and 300 transmitted application packets. Delay values average per-run means for received packets sent from 10 s onward.
 
-Periodic neighbour probes were then added to provide consistent
-measurement opportunities for both relays.
-
-| Selection rule | Switch to relay 2 | Application delivery |
-|---|---|---|
-| Strongest signal | 14 s | 30/30 |
-| Fixed weights | 12 s | 30/30 |
-| Adaptive weights | 12 s | 30/30 |
-
-All three rules used the same probe configuration and forwarding support.
-Live scores matched Python replay across all 180 candidate rows.
-
-Stability-aware selection switched earlier in this run, but adaptive
-weighting has not demonstrated an advantage over fixed weighting.
-Monitoring overhead and onward-link validity require further evaluation.
-
-## STA-RS: implemented features and experimental results
-
-**STA-RS — Signal-Trend-Aware Relay Selection** is the project's custom
-relay-selection mechanism. It combines signal quality, weakening trends,
-adaptive weighting and fresh onward-link confirmations.
-
-The current implementation is a four-node prototype with configured
-relay-to-destination routes and AODV fallback.
-
-✓ = implemented or observed. Pending = not yet established.
-
-| Feature or experimental result | Standard AODV | STA-RS prototype |
-|---|---|---|
-| On-demand route discovery | ✓ | Uses AODV as fallback |
-| Relay scoring using signal strength and weakening trends | Not part of the baseline | ✓ |
-| Adaptive quality/stability weights | Not part of the baseline | ✓ |
-| Fresh onward-probe confirmation required for selector eligibility | No STA-RS confirmation rule | ✓ In the feedback-enabled version |
-| Actual packet forwarding follows the selected relay | AODV-selected route | ✓ Verified by packet traces |
-| Stationary delivery in the initial forwarding comparison | 30/30 | 30/30 |
-| Moving delivery in the initial forwarding comparison | 29/30 | 30/30 |
-| Packet 17 delay in that moving comparison | 9.678968 ms | 0.688242 ms |
-| Extra STA-RS probes and feedback | None | Additional monitoring traffic |
-| Repeated-scenario performance advantage | Evaluation pending | Evaluation pending |
-| Adaptive weighting advantage over fixed weights | Not applicable | Not yet demonstrated |
-
-### What the results establish
-
-Live scoring matched Python replay across 120 candidate rows before
-regular probes were added, and across 180 rows in the probe-based
-three-rule comparison.
-
-With identical periodic probes and forwarding support, fixed-weight
-selection and STA-RS switched to relay 2 at 12 s; strongest-signal
-selection switched at 14 s. All three delivered 30/30 application packets.
-
-The feedback-enabled STA-RS version delivered 30/30 packets in both
-stationary and moving checks. Source-side logs confirmed reception of
-onward evidence and its expiry after updates stopped.
-
-### Scope of the comparison
-
-The initial AODV-versus-STA-RS delivery and delay figures predate regular
-probes and onward-confirmation feedback. They must not be presented as
-measurements of the latest feedback-enabled version.
-
-These are controlled single-seed/run results. Configured onward routes
-differ from standard AODV's routing support. The experiments establish
-working integration and preliminary benefits, not general superiority.
-
-AODV has its own route discovery and maintenance mechanisms; the absence
-of STA-RS-specific scoring or confirmation messages does not imply that
-AODV performs no route validation.
-
-See [the project log](docs/project-log.md) for trial paths and evidence.
-
-## STA-RS milestone: verifying the onward link
-
-A relay can remain close to the source while losing its connection
-to the destination. STA-RS uses recent destination confirmation,
-reported through the relay, to check onward-link eligibility.
-
-In a controlled experiment, relay 1 moved toward the source and away
-from the destination. Both configurations generated the same monitoring
-traffic; only the requirement for fresh onward confirmation changed.
-
-| Moving-relay configuration | Packets received | Delivery ratio |
-|---|---:|---:|
-| Onward confirmation not required | 13/30 | 43.33% |
-| Onward confirmation required | 28/30 | 93.33% |
-
-Requiring confirmation delivered 15 additional packets, improving
-delivery by 50 percentage points in this run. STA-RS changed to relay 2
-at 15 s after relay 1's evidence exceeded the 2 s freshness limit.
-Both stationary controls delivered 30/30 packets.
-
-![STA-RS onward-link verification experiment](results/relay-onward-ablation/trial-P2th4c/comparison/sta-rs-onward-ablation.png)
-
-This comparison isolates onward verification within the prototype.
-It is not a comparison against standard AODV or evidence that adaptive
-weights outperform fixed weights. Configured relay-to-destination routes
-and one seed/run were used.
-
-## Verified checkpoint: STA-RS with failure feedback
-
-STA-RS (Signal-Trend-Aware Relay Selection) now performs live relay
-selection and changes application forwarding in a controlled four-node
-ns-3.46 prototype.
-
-The evaluation covers three scenarios, five configurations, and ten
-random-number runs per configuration: 150 simulations in total.
-Each simulation transmits 30 application packets over 30 seconds.
-
-| Configuration | Stationary PDR (%) | Moving away PDR (%) | Moving toward source PDR (%) |
-|---|---:|---:|---:|
-| AODV with monitoring and failure reporting | 100.00 | 97.67 | 100.00 |
-| Strongest signal with failure feedback | 100.00 | 100.00 | 100.00 |
-| Fixed weights with failure feedback | 100.00 | 100.00 | 100.00 |
-| STA-RS without failure feedback | 100.00 | 100.00 | 93.33 |
-| STA-RS with failure feedback | 100.00 | 100.00 | 100.00 |
-
-Each cell represents ten runs and 300 transmitted application packets.
-
-- Moving away: revised STA-RS delivered 300/300 packets versus monitored
-  AODV's 293/300, an improvement of 2.33 percentage points.
-- Moving toward the source: failure feedback increased STA-RS delivery
-  from 280/300 to 300/300, an improvement of 6.67 percentage points.
-- Revised STA-RS delivered 900/900 application packets across its 30 runs.
-- Strongest-signal and fixed-weight selectors also delivered 900/900
-  with failure feedback. An additional delivery benefit from adaptive
-  weighting has not been demonstrated.
-
-![STA-RS repeated delivery evaluation](results/relay-failure-feedback/repeated-wuKU9x/comparison/sta-rs-failure-feedback-pdr.png)
-
-These findings apply to the tested topology and traffic. Custom selectors
-use configured relay-to-destination routes; this is a forwarding prototype,
-not a complete general-purpose routing protocol. AODV in this comparison
-also receives monitoring traffic, which can affect route discovery and
-failure detection.
-
-Pending: delay and application-goodput analysis, monitoring and network
-overhead, ordinary AODV without monitoring, a recent published comparator,
-and the final report and presentation.
-
-See [the project log](docs/project-log.md) for implementation details,
-experimental limitations, and reproduction commands.
-
-### Delay, goodput, and monitoring cost
-
-The repeated evaluation also measures application delivery delay,
-delivered UDP payload rate, and monitoring payload accepted by sockets.
-
-| Scenario | Configuration | Goodput (kbit/s) | Mean delay for received packets sent from 10 s (ms) | Monitoring payload (kB/run) |
-|---|---|---:|---:|---:|
-| Away | AODV with monitoring | 1.0001 | 1.0221 | 27.0592 |
-| Away | STA-RS with failure feedback | 1.0240 | 0.7303 | 28.2304 |
-| Toward source | AODV with monitoring | 1.0240 | 0.8981 | 26.4192 |
-| Toward source | STA-RS with failure feedback | 1.0240 | 0.7301 | 27.8144 |
-
-Values are averages across ten runs. Delay includes received packets
-only; lost packets have no delay sample. Observed delay ranges overlap.
-
-Goodput counts 128-byte UDP payloads, including SeqTsHeader, over the
-30-second simulation. Monitoring uses decimal kB (1000 bytes) and excludes
-AODV, ARP, protocol headers, acknowledgements, and retransmissions.
-Socket acceptance does not prove transmission or delivery.
-
-![Delay and monitoring cost](results/relay-failure-feedback/repeated-wuKU9x/comparison/sta-rs-delay-and-monitoring.png)
-
-![Application goodput over time](results/relay-failure-feedback/repeated-wuKU9x/comparison/sta-rs-goodput-over-time.png)
-
-STA-RS improves the measured mean delay in these movement scenarios at
-additional monitoring cost. Strongest-signal and fixed-weight selectors
-show essentially the same performance. Ordinary AODV without custom
-monitoring remains a pending comparison.
-
-## Checkpoint: plain AODV, monitored AODV, and STA-RS
-
-A controlled four-node evaluation compares three configurations across
-stationary, moving-away, and toward-source scenarios. Each configuration
-uses 10 runs per scenario: 90 simulations in total.
-
-| Scenario | Method | Delivery (%) | Goodput (kbit/s) | Delay from 10 s (ms) | Delay runs | Monitoring (kB/run) |
+| Scenario | Method | Delivery (%) | Goodput (kbit/s) | Mean delay (ms) | Delay runs | Monitoring (kB/run) |
 |---|---|---:|---:|---:|---:|---:|
 | Stationary | Plain AODV | 80.00 | 0.8192 | 0.6883 | 8/10 | 0.00 |
 | Stationary | AODV + monitoring | 100.00 | 1.0240 | 0.6883 | 10/10 | 30.71 |
@@ -647,30 +240,179 @@ uses 10 runs per scenario: 90 simulations in total.
 | Toward source | AODV + monitoring | 100.00 | 1.0240 | 0.8981 | 10/10 | 26.42 |
 | Toward source | STA-RS | 100.00 | 1.0240 | 0.7301 | 10/10 | 27.81 |
 
-Delay is the mean of per-run mean delays for received application packets
-sent from 10 s onward. Zero-reception runs have undefined delay, but remain
-included in delivery and goodput. Goodput uses a 30 s denominator and
-128-byte UDP payloads, including SeqTsHeader.
+**Plain-AODV failures:** runs 8 and 9 received no application packets in every scenario, including stationary. These observations are retained. Their cause still needs verification in this batch; resemblance to earlier startup failures is not proof of the same cause. The larger difference against plain AODV includes these failures and the effects of monitoring, so it cannot be attributed solely to adaptive scoring.
 
-Monitoring is custom UDP payload accepted by sockets; 1 kB = 1000 bytes.
-It excludes AODV messages, ARP, protocol headers, ACKs, and retries.
-Zero custom monitoring payload does not mean zero network overhead.
+![Delivery, goodput, delay, and monitoring comparison](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-monitoring-control.png)
 
-STA-RS delivered 900/900 application packets across its 30 runs.
-In the moving-away scenario, it delivered 300/300 compared with 293/300
-for monitored AODV. In the toward-source scenario, both delivered 300/300.
-
-Plain AODV received zero application packets in runs 8 and 9 of each
-scenario. These runs are retained. Their cause requires verification in
-this batch; the full performance difference cannot be attributed solely
-to adaptive scoring.
-
-![Delivery, goodput, delay and monitoring comparison](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-monitoring-control.png)
+*Points are means; whiskers show observed run ranges. Delivery and goodput include all ten runs. Plain-AODV delay uses eight valid runs; the other configurations use ten.*
 
 ![Application goodput versus simulation time](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-monitoring-control-goodput.png)
 
-![End-to-end delay curves](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-delay-curves.png)
+*Goodput uses one-second reception bins and all ten runs. The dashed boundary is 10 s. Matching curves overlap. A lower average does not mean every individual run continuously delivered at that lower rate.*
 
-These results describe a configured two-relay forwarding prototype.
-They do not establish general MANET superiority or an adaptive-weight
-advantage over fixed weights. See the project log for interpretation.
+![End-to-end delay versus packet send time](results/relay-monitoring-control/repeated-9arhKr/comparison/sta-rs-delay-curves.png)
+
+*Mean delay of received copies of each packet, plotted by send time. Contributing-run counts are saved in `delay-time-*.dat`; losses have no delay value. The vertical axis is logarithmic and its range differs between panels. Lines connect sampled means. STA-RS has small delay spikes of its own; read this figure alongside delivery results.*
+
+### 7.2 Benefit versus monitoring cost
+
+The monitored-AODV comparison helps separate the effects of custom selection from simply adding monitoring traffic, although configured onward routes remain a difference.
+
+| Scenario | Observed STA-RS outcome relative to monitored AODV |
+|---|---|
+| Stationary | Both delivered 300/300; mean delay was essentially the same. |
+| Moving away | 300/300 versus 293/300 delivered: **+2.33 percentage points PDR**. Mean received-packet delay after 10 s was approximately **28.5% lower**, with approximately **4.3% more custom monitoring payload**. |
+| Toward source | Both delivered 300/300. Mean received-packet delay after 10 s was approximately **18.7% lower**, with approximately **5.3% more custom monitoring payload**. |
+
+These are descriptive differences in the measured means. Delay ranges overlap, and statistical significance has not been established. Each run sends only 3.84 kB of application payload, while STA-RS generates roughly 28–31 kB of socket-accepted monitoring payload; low overhead is therefore not an established benefit.
+
+### 7.3 What failure feedback contributes
+
+Dataset: [`results/relay-failure-feedback/repeated-wuKU9x/`](results/relay-failure-feedback/repeated-wuKU9x/).
+
+| Configuration | Stationary PDR (%) | Moving away PDR (%) | Toward-source PDR (%) |
+|---|---:|---:|---:|
+| AODV + monitoring and failure reporting | 100.00 | 97.67 | 100.00 |
+| Strongest signal + failure feedback | 100.00 | 100.00 | 100.00 |
+| Fixed weights + failure feedback | 100.00 | 100.00 | 100.00 |
+| STA-RS without failure feedback | 100.00 | 100.00 | 93.33 |
+| STA-RS with failure feedback | 100.00 | 100.00 | 100.00 |
+
+Each cell covers ten runs and 300 sent application packets. In the toward-source scenario, enabling failure feedback increased STA-RS delivery from **280/300 to 300/300**, a **6.67 percentage-point improvement**. Strongest-signal and fixed-weight selectors with feedback also delivered all packets; this evaluation does not establish an additional delivery advantage from adaptive weights.
+
+![Failure-feedback contribution and comparison methods](results/relay-failure-feedback/repeated-wuKU9x/comparison/sta-rs-failure-feedback-pdr.png)
+
+The 150-run and 90-run batches have different experimental purposes and overlapping configurations. They are not pooled as independent evidence to inflate the sample size.
+
+## 8. Conclusions and limitations
+
+### Conclusions supported by the experiments
+
+1. **STA-RS is implemented and controls forwarding.** Packet traces confirm that source selections affect the relay carrying application traffic.
+2. **Signal trends can support earlier selection.** In the controlled probe comparison, fixed and adaptive scoring changed preference before strongest-signal selection. Earlier selection alone does not prove better delivery.
+3. **Onward verification and failure feedback address observed weaknesses.** Component experiments show the importance of checking more than the source-side signal and responding before a freshness timeout expires.
+4. **The complete prototype maintained delivery in the tested repeated scenarios**, with lower measured mean delay than monitored AODV in the movement scenarios, at added monitoring cost.
+
+### Limits of the evidence
+
+- Four nodes, one low-rate application flow, prescribed movement, and ten run numbers per configuration do not establish performance at larger scale or under congestion.
+- Configured onward routes are part of the prototype. General distributed route discovery and multi-hop STA-RS integration are not implemented.
+- Adaptive weights have not demonstrated better delivery than the fixed-weight or strongest-signal selectors with failure feedback in the repeated tests.
+- The two plain-AODV zero-delivery runs per scenario need a verified explanation before stronger baseline claims are made.
+- Signal normalization, observation windows, freshness limits, and failure-report intervals require sensitivity evaluation. Received-only signal samples can hide losses.
+- Timestamp handling uses simulator time; clock synchronization and realistic feedback loss deserve further evaluation.
+- Monitoring payload is measured, but total network overhead, energy consumption, and computational cost are not established.
+- No head-to-head reproduction of the three foundation papers or claim of global novelty is made.
+
+**Project conclusion:** STA-RS demonstrates a working signal-trend-aware relay-selection mechanism with onward verification and failure feedback. Its benefits are scenario-specific and must be presented together with the monitoring cost, routing assumptions, and comparison controls.
+
+## 9. Reproduce the evaluation
+
+### 9.1 Build the current simulation
+
+The development setup keeps the project and ns-3 in sibling directories. CMake is used directly because the ns-3 launcher encountered a Python 3.14 argument-parsing issue in that environment.
+
+```bash
+project_dir="$HOME/Projects/Adaptive-Routing-in-MANETs"
+ns3_dir="$HOME/Projects/ns-3.46"
+
+ln -sfn "$project_dir/simulations/relay-monitoring-control.cc" \
+  "$ns3_dir/scratch/relay-monitoring-control.cc"
+
+cmake -S "$ns3_dir" -B "$ns3_dir/cmake-cache" &&
+cmake --build "$ns3_dir/cmake-cache" \
+  --target scratch_relay-monitoring-control --parallel 2
+```
+
+### 9.2 Run a new 90-simulation batch
+
+```bash
+cd ~/Projects/Adaptive-Routing-in-MANETs
+bash scripts/run-monitoring-control-evaluation.sh
+```
+
+The runner creates a new trial directory and records its location. It preserves run commands, a manifest, source snapshot, and build/source hashes. Use the **new printed directory** when analysing a new batch; do not overwrite preserved trials.
+
+### 9.3 Re-analyse the preserved batch
+
+```bash
+cd ~/Projects/Adaptive-Routing-in-MANETs
+python3 scripts/extract-monitoring-control-metrics.py \
+  results/relay-monitoring-control/repeated-9arhKr
+```
+
+The extractor writes per-run metrics, summary metrics, per-second goodput records, and measurement definitions under `metrics/`. It checks application reception counts and plain-AODV monitoring counters.
+
+### 9.4 Regenerate the preserved figures
+
+```bash
+project_dir="$HOME/Projects/Adaptive-Routing-in-MANETs"
+plot_dir="$project_dir/results/relay-monitoring-control/repeated-9arhKr/comparison"
+
+(
+  cd "$plot_dir" &&
+  gnuplot "$project_dir/plots/sta-rs-monitoring-control.gp" &&
+  gnuplot "$project_dir/plots/sta-rs-delay-curves.gp"
+)
+```
+
+These commands use the preserved `.dat` plot inputs. The one-off conversion from metric CSVs/raw logs to those inputs should be consolidated into a committed preparation script before claiming a fully automated fresh-run-to-figure workflow.
+
+The 150-run evaluation uses `simulations/relay-failure-feedback.cc`, `scripts/run-failure-feedback-evaluation.sh`, and `scripts/extract-failure-feedback-metrics.py`. Its commands and version history are documented in the [project log](docs/project-log.md).
+
+## 10. Repository guide
+
+| Path | Purpose |
+|---|---|
+| `simulations/aodv-udp-baseline.cc` | Initial three-node baseline |
+| `simulations/aodv-four-node.cc` | Initial alternate-relay baseline |
+| `simulations/relay-live-scoring.cc` | Live scoring verification stage |
+| `simulations/relay-forwarding-prototype.cc` | Initial selector-controlled forwarding |
+| `simulations/relay-probe-selection.cc` | Regular neighbour-probe selection |
+| `simulations/relay-onward-ablation.cc` | Onward-verification component experiment |
+| `simulations/relay-unicast-validation.cc` | Unicast onward-validation stage |
+| `simulations/relay-failure-feedback.cc` | Failure-feedback implementation and component comparison |
+| `simulations/relay-monitoring-control.cc` | Current plain/monitored AODV and STA-RS comparison |
+| `scripts/` | Experiment runners and metric extraction |
+| `plots/` | Gnuplot figure definitions |
+| `results/` | Preserved trials, logs, routing snapshots, data, and figures |
+| `docs/project-log.md` | Chronological methodology, debugging, and experiment history |
+| `docs/adaptive-routing-design.md` | Earlier design document; consult its revision status alongside this README |
+
+Earlier trials remain useful development evidence. Their configurations and figures should not be relabelled as results of the latest implementation.
+
+## 11. Submission status
+
+| Deliverable | Status |
+|---|---|
+| Project overview and problem statement | Documented here |
+| STA-RS implementation and component evidence | Complete for the controlled prototype |
+| Repeated evaluation against standard AODV | Plain and monitored controls evaluated |
+| Analytical results with units | PDR, goodput, delay, and custom monitoring payload documented |
+| Gnuplot figures | Current summary, goodput, delay curves, and component comparison available |
+| Foundation-paper references and conceptual mapping | Added; full-paper methodology review still pending |
+| Explanation of current plain-AODV zero-delivery runs | Pending verification |
+| Reproduction from preserved results | Commands and plot inputs available; preparation-script consolidation pending |
+| Final presentation and walkthrough review | This README is the walkthrough; presentation packaging remains |
+
+Energy modelling, larger networks, additional traffic loads, and total network-overhead instrumentation are possible extensions, not completed achievements.
+
+## 12. References
+
+### Foundation papers
+
+1. M. Y. Arafat, S. Pan, and E. Bak, **“An Adaptive Reinforcement Learning-Based Mobility-Aware Routing for Heterogeneous Wireless Body Area Networks,”** *IEEE Sensors Journal*, 24(19), pp. 31201–31214, 2024. [DOI: 10.1109/JSEN.2024.3440412](https://doi.org/10.1109/JSEN.2024.3440412). [Author publication record](https://research.ucc.ie/en/publications/an-adaptive-reinforcement-learning-based-mobility-aware-routing-f/).
+2. S. S. Agrawal and R. Rathi, **“Topology Control Using Optimized Clustering Scheme in Mobile Ad Hoc Network,”** *International Journal of Networked and Distributed Computing*, 12, pp. 119–130, 2024. [DOI: 10.1007/s44227-024-00020-5](https://doi.org/10.1007/s44227-024-00020-5).
+3. **“An adaptive congestion and energy aware multipath routing scheme for mobile ad-hoc networks through stable link prediction,”** *Measurement: Sensors*, 30, article 100926, 2023. [DOI: 10.1016/j.measen.2023.100926](https://doi.org/10.1016/j.measen.2023.100926). [Publisher record](https://www.sciencedirect.com/science/article/pii/S2665917423002623). Author details should be checked against the paper before the final bibliography is submitted.
+
+Publication details and high-level methods above were checked against publisher and author records. Paper-specific performance claims are not presented as results of this project, and the exact STA-RS scoring rules are not attributed to these papers without an equation-level match.
+
+### Implementation and experimental evidence
+
+The project uses the local **ns-3.46** AODV, internet, Wi-Fi, mobility, and applications modules. Version-specific C++ headers and source were used to check trace signatures and routing APIs. Python performs metric extraction; Gnuplot produces the figures.
+
+- [Latest monitoring-control metrics and definitions](results/relay-monitoring-control/repeated-9arhKr/metrics/)
+- [Failure-feedback component metrics](results/relay-failure-feedback/repeated-wuKU9x/metrics/)
+- [Detailed project log](docs/project-log.md)
+
+All numerical project results in this README refer to the preserved experiment outputs, not to the cited papers' simulations.
